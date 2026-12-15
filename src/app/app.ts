@@ -55,6 +55,10 @@ export type FieldError = {
 })
 export class App implements OnInit {
   private readonly appService = inject(AppService);
+  private readonly levels = toSignal(this.appService.getLevels());
+  private readonly requireds = toSignal(this.appService.getRequiredFields(), { initialValue: [] });
+  private readonly disableds = toSignal(this.appService.getDisabledFields(), { initialValue: [] });
+  private readonly errors = toSignal(this.appService.getErrors(), { initialValue: [] });
 
   private readonly model = signal<UserModel>(USER_MODEL_INIT);
 
@@ -89,12 +93,6 @@ export class App implements OnInit {
     }
   });
 
-  private readonly levels = this.appService.getLevels();
-
-  private readonly requireds = toSignal(this.appService.getRequiredFields(), { initialValue: [] });
-  private readonly disableds = toSignal(this.appService.getDisabledFields(), { initialValue: [] });
-  private readonly errors = toSignal(this.appService.getErrors(), { initialValue: [] });
-
   onSubmit(event: Event): void {
     event.preventDefault();
   }
@@ -105,19 +103,18 @@ export class App implements OnInit {
     }
 
     of(1)
-      .pipe(
-        delay(4000)
-      )
+      .pipe(delay(4000))
       .subscribe(() => {
         this.appService.markAsTouchedAndDirty(this.userForm);
         this.appService.markAsTouchedAndDirty(this.userForm.name);
       });
 
-    this.appService.getBackEndObject()
+    this.appService
+      .getBackEndObject()
       .pipe(
         distinctUntilChanged((previousUser: User, nextUser: User) => {
           return JSON.stringify(previousUser) === JSON.stringify(nextUser);
-        })
+        }),
       )
       .subscribe((user) => {
         this.model.set({

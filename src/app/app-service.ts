@@ -1,4 +1,4 @@
-import { Service, signal } from '@angular/core';
+import { Service } from '@angular/core';
 import { FieldError, UserField } from './app';
 import { delay, interval, Observable, of, switchMap } from 'rxjs';
 import type { FieldTree } from '@angular/forms/signals';
@@ -19,7 +19,7 @@ export class AppService {
   ];
 
   getLevels(){
-    return signal(this.levels)
+    return of(this.levels)
   }
 
   getDisabledFields(): Observable<UserField[]> {
