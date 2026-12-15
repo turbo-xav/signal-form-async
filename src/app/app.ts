@@ -1,14 +1,23 @@
-import { Component, OnInit, signal } from '@angular/core';
-import { FormField, form, disabled, PathKind, required, SchemaPath, SchemaPathRules, validate } from '@angular/forms/signals';
-import type { Field } from '@angular/forms/signals';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import {
+  FormField,
+  form,
+  disabled,
+  PathKind,
+  required,
+  SchemaPath,
+  SchemaPathRules,
+  validate
+} from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
-import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { delay, interval, of, tap } from 'rxjs';
+import { delay, distinctUntilChanged, of } from 'rxjs';
+import { AppService, User } from './app-service';
+import { toSignal } from '@angular/core/rxjs-interop';
 
-type UserModel = {
+export type UserModel = {
   name: string;
   email: string;
   level: number | null;
@@ -20,14 +29,15 @@ const USER_MODEL_INIT: UserModel = {
   level: null
 };
 
-type UserField = keyof UserModel;
+export type UserField = keyof UserModel;
 
-type FieldError = {
+export type FieldError = {
   message: string;
   code: 'required' | 'invalid_format';
   fields: readonly UserField[];
 };
 
+//https://www.concretepage.com/angular-material/angular-material-custom-errorstatematcher
 /*class ShowAllSignalErrorsMatcher extends ErrorStateMatcher {
   override isSignalErrorState(field: Field<unknown> | null): boolean {
     const isInvalidFormat: boolean = (field?.().errors().some((error) => error.kind === 'invalid_format')) ?? false;
@@ -44,9 +54,11 @@ type FieldError = {
   templateUrl: './app.html',
 })
 export class App implements OnInit {
-  readonly model = signal<UserModel>(USER_MODEL_INIT);
+  private readonly appService = inject(AppService);
 
-  readonly userForm = form(this.model, (schema) => {
+  private readonly model = signal<UserModel>(USER_MODEL_INIT);
+
+  protected readonly userForm = form(this.model, (schema) => {
     const addFieldRules = <Field extends UserField>(field: Field): void => {
       const fieldPath = schema[field] as SchemaPath<
         UserModel[Field],
@@ -77,54 +89,46 @@ export class App implements OnInit {
     }
   });
 
-  readonly levels = [
-    { id: 1, name: 'Débutant' },
-    { id: 2, name: 'Intermédiaire' },
-    { id: 3, name: 'Avancé' },
-  ];
+  private readonly levels = this.appService.getLevels();
 
-  readonly requireds = signal<readonly UserField[]>([]);
-  readonly disableds = signal<readonly UserField[]>([]);
-  readonly errors = signal<readonly FieldError[]>([]);
+  private readonly requireds = toSignal(this.appService.getRequiredFields(), { initialValue: [] });
+  private readonly disableds = toSignal(this.appService.getDisabledFields(), { initialValue: [] });
+  private readonly errors = toSignal(this.appService.getErrors(), { initialValue: [] });
 
   onSubmit(event: Event): void {
     event.preventDefault();
   }
 
   ngOnInit() {
+    for (const [key, field] of this.userForm) {
+      console.log(key, field().value());
+    }
+
     of(1)
       .pipe(
-        delay(1000),
-        tap(() => {
-          this.requireds.set(['name', 'level']);
-        }),
-        delay(1000),
-        tap(() => {
-          this.userForm.name().markAsTouched();
-          this.userForm.name().markAsDirty();
-        }),
-        delay(1000),
-        tap(() => {
-          this.userForm.level().markAsTouched();
-          this.userForm.level().markAsDirty();
-        }),
-        delay(1000),
-        tap(() => {
-          this.disableds.set(['email']);
+        delay(4000)
+      )
+      .subscribe(() => {
+        this.appService.markAsTouchedAndDirty(this.userForm);
+        this.appService.markAsTouchedAndDirty(this.userForm.name);
+      });
+
+    this.appService.getBackEndObject()
+      .pipe(
+        distinctUntilChanged((previousUser: User, nextUser: User) => {
+          return JSON.stringify(previousUser) === JSON.stringify(nextUser);
         })
       )
-      .subscribe((val) => {
-        this.errors.set([
-          {
-            message: 'name pas bon',
-            code: 'invalid_format',
-            fields: ['name'],
-          },
-        ]);
+      .subscribe((user) => {
+        this.model.set({
+          name: user.name,
+          email: user.email,
+          level: user.level?.id ?? null,
+        });
       });
   }
 
   protected resetForm() {
-    this.userForm().reset({...USER_MODEL_INIT});
+    this.userForm().reset({ ...USER_MODEL_INIT });
   }
 }
