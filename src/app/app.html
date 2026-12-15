@@ -1,1 +1,25 @@
-<h1>Titre</h1>
+<main>
+  <h1>Formulaire</h1>
+  <form (submit)="$event.preventDefault()">
+    <mat-form-field>
+      <mat-label>Nom</mat-label>
+      <input matInput [formField]="userForm.name" />
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Email</mat-label>
+      <input matInput type="email" [formField]="userForm.email" />
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Niveau</mat-label>
+      <mat-select [formField]="userForm.level">
+        @for (level of levels; track level.id) {
+          <mat-option [value]="level.id">{{ level.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <button mat-flat-button type="submit">Valider</button>
+  </form>
+</main>
