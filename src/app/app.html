@@ -21,15 +21,22 @@
       <span class="visually-hidden">Formulaire invalide</span>
     }
   </div>
+  {{ userForm.name().errors().length }}
   <form (submit)="onSubmit($event)">
     <mat-form-field>
       <mat-label>Nom</mat-label>
       <input matInput [formField]="userForm.name" />
+      @for (error of userForm.name().errors(); track error.kind + (error.message ?? '')) {
+        <mat-error>{{ error.message ?? error.kind }}</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field>
       <mat-label>Email</mat-label>
       <input matInput type="email" [formField]="userForm.email" />
+      @for (error of userForm.email().errors(); track error.kind + (error.message ?? '')) {
+        <mat-error>{{ error.message ?? error.kind }}</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field>
@@ -39,6 +46,9 @@
           <mat-option [value]="level.id">{{ level.name }}</mat-option>
         }
       </mat-select>
+      @for (error of userForm.level().errors(); track error.kind + (error.message ?? '')) {
+        <mat-error>{{ error.message ?? error.kind }}</mat-error>
+      }
     </mat-form-field>
 
     <button mat-flat-button type="submit">Valider</button>
