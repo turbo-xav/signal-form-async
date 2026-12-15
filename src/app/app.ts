@@ -6,12 +6,18 @@ import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { delay, interval, of } from 'rxjs';
+import { delay, interval, of, tap } from 'rxjs';
 
 type UserModel = {
   name: string;
   email: string;
   level: number | null;
+};
+
+const USER_MODEL_INIT: UserModel = {
+  name: '',
+  email: '',
+  level: null
 };
 
 type UserField = keyof UserModel;
@@ -22,23 +28,23 @@ type FieldError = {
   fields: readonly UserField[];
 };
 
-class ShowAllSignalErrorsMatcher extends ErrorStateMatcher {
+/*class ShowAllSignalErrorsMatcher extends ErrorStateMatcher {
   override isSignalErrorState(field: Field<unknown> | null): boolean {
     const isInvalidFormat: boolean = (field?.().errors().some((error) => error.kind === 'invalid_format')) ?? false;
     const isInvalid: boolean = field?.().invalid() ?? false;
     const isDirty: boolean = field?.().dirty() ?? false;
     return ((isInvalid && isInvalidFormat) ?? false) || isDirty;
   }
-}
+}*/
 
 @Component({
   selector: 'app-root',
   imports: [FormField, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
-  providers: [{ provide: ErrorStateMatcher, useClass: ShowAllSignalErrorsMatcher }],
+  providers: [/*{ provide: ErrorStateMatcher, useClass: ShowAllSignalErrorsMatcher }*/],
   templateUrl: './app.html',
 })
 export class App implements OnInit {
-  readonly model = signal<UserModel>({ name: '', email: '', level: null });
+  readonly model = signal<UserModel>(USER_MODEL_INIT);
 
   readonly userForm = form(this.model, (schema) => {
     const addFieldRules = <Field extends UserField>(field: Field): void => {
@@ -87,17 +93,38 @@ export class App implements OnInit {
 
   ngOnInit() {
     of(1)
-      .pipe(delay(2000))
+      .pipe(
+        delay(1000),
+        tap(() => {
+          this.requireds.set(['name', 'level']);
+        }),
+        delay(1000),
+        tap(() => {
+          this.userForm.name().markAsTouched();
+          this.userForm.name().markAsDirty();
+        }),
+        delay(1000),
+        tap(() => {
+          this.userForm.level().markAsTouched();
+          this.userForm.level().markAsDirty();
+        }),
+        delay(1000),
+        tap(() => {
+          this.disableds.set(['email']);
+        })
+      )
       .subscribe((val) => {
-        this.requireds.set(['name', 'level']);
-        this.disableds.set(['email']);
         this.errors.set([
-         /*{
+          {
             message: 'name pas bon',
             code: 'invalid_format',
             fields: ['name'],
-          },*/
+          },
         ]);
       });
+  }
+
+  protected resetForm() {
+    this.userForm().reset({...USER_MODEL_INIT});
   }
 }
