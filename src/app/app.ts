@@ -1,10 +1,24 @@
 import { Component, OnInit, signal } from '@angular/core';
-import { FormField, form } from '@angular/forms/signals';
+import { FormField, form, disabled, PathKind, required, SchemaPath, SchemaPathRules, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { delay, interval, of } from 'rxjs';
+
+type UserModel = {
+  name: string;
+  email: string;
+  level: number | null;
+};
+
+type UserField = keyof UserModel;
+
+type FieldError = {
+  message: string;
+  code: 'required' | 'invalid_format';
+  fields: readonly UserField[];
+};
 
 @Component({
   selector: 'app-root',
@@ -12,8 +26,38 @@ import { delay, interval, of } from 'rxjs';
   templateUrl: './app.html',
 })
 export class App implements OnInit {
+  readonly model = signal<UserModel>({ name: '', email: '', level: null });
 
-  errors: Record<string, { message:string, type:string}> = {};
+  readonly userForm = form(this.model, (schema) => {
+    const addFieldRules = <Field extends UserField>(field: Field): void => {
+      const fieldPath = schema[field] as SchemaPath<
+        UserModel[Field],
+        SchemaPathRules.Supported,
+        PathKind.Child
+      >;
+
+      required(fieldPath, {
+        when: () => this.requireds().includes(field),
+        message: 'Ce champ est obligatoire.',
+      });
+
+      disabled(fieldPath, {
+        when: () => this.disableds().includes(field),
+      });
+
+      validate(fieldPath, () => {
+        const fieldErrors = this.errors().filter((error) => error.fields.includes(field));
+
+        return fieldErrors.length > 0
+          ? fieldErrors.map(({ code, message }) => ({ kind: code, message }))
+          : undefined;
+      });
+    };
+
+    for (const field of Object.keys(this.model()) as UserField[]) {
+      addFieldRules(field);
+    }
+  });
 
   readonly levels = [
     { id: 1, name: 'Débutant' },
@@ -21,18 +65,27 @@ export class App implements OnInit {
     { id: 3, name: 'Avancé' },
   ];
 
-  readonly model = signal({ name: '', email: '', level: null as number | null });
-  readonly userForm = form(this.model);
+  readonly requireds = signal<readonly UserField[]>([]);
+  readonly disableds = signal<readonly UserField[]>([]);
+  readonly errors = signal<readonly FieldError[]>([]);
 
   onSubmit(event: Event): void {
     event.preventDefault();
   }
 
   ngOnInit() {
-
-
-    interval(1000).pipe().subscribe((val) => {
-      console.warn(val)
-    })
+    of(1)
+      .pipe(delay(2000))
+      .subscribe((val) => {
+        this.requireds.set(['name', 'level']);
+        this.disableds.set(['email']);
+        this.errors.set([
+          {
+            message: 'name pas bon',
+            code: 'invalid_format',
+            fields: ['name'],
+          },
+        ]);
+      });
   }
 }
