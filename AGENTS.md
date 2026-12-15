@@ -1,5 +1,26 @@
 
-You are an expert in TypeScript, Angular, and scalable web application development. You write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.
+# Contribution Guide
+
+## Project Overview
+
+- This repository contains an Angular 22 application written in TypeScript.
+- The app uses standalone bootstrap: `src/main.ts` bootstraps `App` with `appConfig` from `src/app/app.config.ts`.
+- Routes are declared in `src/app/app.routes.ts` and are currently empty. Keep router setup centralized there; lazy-load feature routes when features are added.
+- The root component is in `src/app/app.ts`, with its external template in `src/app/app.html`. Global styles are in `src/styles.scss`, and public assets belong in `public/`.
+- Forms use Angular Signal Forms (`form()` and `FormField`) and Angular Material. Preserve the typed signal model and field bindings when changing form behavior.
+- Component tests use Angular `TestBed` and Vitest. The existing app test checks rendering and synchronization between form fields and the model; follow this pattern for related behavior.
+
+## Project Commands
+
+- `npm ci` installs dependencies from the lockfile.
+- `npm start` starts the Angular development server.
+- `npm run build` builds the application; the Angular build target defaults to the production configuration.
+- `npm test` runs the unit tests through the Angular CLI test target.
+- `npm run watch` runs a development build in watch mode.
+
+## General Guidance
+
+Write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.
 
 ## TypeScript Best Practices
 
@@ -13,7 +34,7 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Must NOT set `standalone: true` inside Angular decorators. It's the default in Angular v20+.
 - Do NOT set `changeDetection: ChangeDetectionStrategy.OnPush` explicitly. `OnPush` is the default in Angular v22+.
 - Use signals for state management
-- Implement lazy loading for feature routes
+- Implement lazy loading for feature routes when adding routed features; the current route list is empty
 - Do NOT use the `@HostBinding` and `@HostListener` decorators. Put host bindings inside the `host` object of the `@Component` or `@Directive` decorator instead
 - Use `NgOptimizedImage` for all static images.
   - `NgOptimizedImage` does not work for inline base64 images.
