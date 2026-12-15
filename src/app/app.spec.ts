@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { App } from './app';
 
 describe('App', () => {
@@ -12,6 +13,29 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
     expect(app).toBeTruthy();
+  });
+
+  it('should prevent the default form submission', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const onSubmit = vi.spyOn(fixture.componentInstance, 'onSubmit');
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    const event = new Event('submit', { cancelable: true });
+
+    form.dispatchEvent(event);
+
+    expect(onSubmit).toHaveBeenCalledWith(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('should display an accessible valid form status', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('.form-status--valid svg')).toBeTruthy();
+    expect(compiled.querySelector('.form-status--invalid svg')).toBeNull();
+    expect(compiled.querySelector('[role="status"]')?.textContent).toContain('Formulaire valide');
   });
 
   it('should display the form and synchronize its fields with the model', async () => {

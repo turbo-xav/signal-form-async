@@ -19,4 +19,8 @@ export class App {
 
   readonly model = signal({ name: '', email: '', level: null as number | null });
   readonly userForm = form(this.model);
+
+  onSubmit(event: Event): void {
+    event.preventDefault();
+  }
 }
