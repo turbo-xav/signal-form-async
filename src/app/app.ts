@@ -1,6 +1,8 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FormField, form, disabled, PathKind, required, SchemaPath, SchemaPathRules, validate } from '@angular/forms/signals';
+import type { Field } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -20,9 +22,19 @@ type FieldError = {
   fields: readonly UserField[];
 };
 
+class ShowAllSignalErrorsMatcher extends ErrorStateMatcher {
+  override isSignalErrorState(field: Field<unknown> | null): boolean {
+    const isInvalidFormat: boolean = (field?.().errors().some((error) => error.kind === 'invalid_format')) ?? false;
+    const isInvalid: boolean = field?.().invalid() ?? false;
+    const isDirty: boolean = field?.().dirty() ?? false;
+    return ((isInvalid && isInvalidFormat) ?? false) || isDirty;
+  }
+}
+
 @Component({
   selector: 'app-root',
   imports: [FormField, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  providers: [{ provide: ErrorStateMatcher, useClass: ShowAllSignalErrorsMatcher }],
   templateUrl: './app.html',
 })
 export class App implements OnInit {
@@ -80,11 +92,11 @@ export class App implements OnInit {
         this.requireds.set(['name', 'level']);
         this.disableds.set(['email']);
         this.errors.set([
-          {
+         /*{
             message: 'name pas bon',
             code: 'invalid_format',
             fields: ['name'],
-          },
+          },*/
         ]);
       });
   }

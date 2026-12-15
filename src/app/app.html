@@ -42,6 +42,7 @@
     <mat-form-field>
       <mat-label>Niveau</mat-label>
       <mat-select [formField]="userForm.level">
+        <mat-option [value]="null">---</mat-option>
         @for (level of levels; track level.id) {
           <mat-option [value]="level.id">{{ level.name }}</mat-option>
         }
