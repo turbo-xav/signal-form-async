@@ -64,7 +64,7 @@ export class AppService {
           name: 'name',
           firstname: 'firstname',
           email: 'monemail@gmail.com',
-          level: this.levels[Math.round(Math.random() * 2)],
+          level: this.levels[Math.floor(Math.random() * this.levels.length)],
         }),
       ),
     );
