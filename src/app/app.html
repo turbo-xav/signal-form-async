@@ -52,10 +52,10 @@
 
     <mat-form-field>
       <mat-label>Niveau</mat-label>
-      <mat-select [formField]="userForm.level">
+      <mat-select [formField]="userForm.level" [compareWith]="compareLevels">
         <mat-option [value]="null">---</mat-option>
         @for (level of levels(); track level.id) {
-          <mat-option [value]="level.id">{{ level.name }}</mat-option>
+          <mat-option [value]="level">{{ level.name }}</mat-option>
         }
       </mat-select>
       @for (error of userForm.level().errors(); track error.kind + (error.message ?? '')) {

@@ -14,7 +14,7 @@ export type UserModel = {
   name: string;
   firstname: string;
   email: string;
-  level: number | null;
+  level: Level | null;
 };
 
 export type UserField = keyof UserModel;

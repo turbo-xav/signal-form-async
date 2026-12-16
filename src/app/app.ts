@@ -18,7 +18,7 @@ import { distinctUntilChanged, tap } from 'rxjs';
 import { AppService } from './app-service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { JsonPipe } from '@angular/common';
-import type { User, UserField, UserModel } from './user.models';
+import type { Level, User, UserField, UserModel } from './user.models';
 
 const USER_MODEL_INIT: UserModel = {
   name: '',
@@ -39,7 +39,7 @@ function toUserModel(user: User): UserModel {
     name: user.name,
     firstname: user.firstname,
     email: user.email,
-    level: user.level?.id ?? null,
+    level: user.level ?? null,
   };
 }
 
@@ -92,6 +92,9 @@ export class App {
       this.model.set(toUserModel(user));
     })
   ));
+
+  protected readonly compareLevels = (first: Level | null, second: Level | null): boolean =>
+    first?.id === second?.id;
 
 
   protected readonly userForm = form(this.model, (schema) => {
