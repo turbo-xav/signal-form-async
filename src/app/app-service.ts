@@ -1,6 +1,5 @@
 import { Service } from '@angular/core';
 import { BehaviorSubject, delay, interval, Observable, of, switchMap } from 'rxjs';
-import type { FieldTree } from '@angular/forms/signals';
 
 export type User = {
   name: string;
@@ -77,15 +76,6 @@ export class AppService {
 
   clearDisabled(): void {
     this.disabledFieldsSubject.next([]);
-  }
-
-  // TValue décrit la valeur du formulaire ou du champ; TKey en décrit la clé (nom ou index).
-  // FieldTree permet ainsi de passer le formulaire entier comme un champ individuel.
-  markAsTouchedAndDirty<TValue, TKey extends string | number>(
-    formOrField: FieldTree<TValue, TKey>,
-  ): void {
-    formOrField().markAsTouched();
-    //formOrField().markAsDirty();
   }
 
   getCurrentUser(): Observable<User> {
