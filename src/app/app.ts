@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import {
   FormField,
   form,
@@ -13,29 +13,33 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { delay, distinctUntilChanged, of } from 'rxjs';
-import { AppService, User } from './app-service';
+import { distinctUntilChanged, tap } from 'rxjs';
+import { AppService, User, UserField, UserModel } from './app-service';
 import { toSignal } from '@angular/core/rxjs-interop';
-
-export type UserModel = {
-  name: string;
-  email: string;
-  level: number | null;
-};
+import { JsonPipe } from '@angular/common';
 
 const USER_MODEL_INIT: UserModel = {
   name: '',
+  firstname:'',
   email: '',
   level: null
 };
 
-export type UserField = keyof UserModel;
+const USER_FIELDS = [
+  'name',
+  'firstname',
+  'email',
+  'level',
+] as const satisfies readonly UserField[];
 
-export type FieldError = {
-  message: string;
-  code: 'required' | 'invalid_format';
-  fields: readonly UserField[];
-};
+function toUserModel(user: User): UserModel {
+  return {
+    name: user.name,
+    firstname: user.firstname,
+    email: user.email,
+    level: user.level?.id ?? null,
+  };
+}
 
 //https://www.concretepage.com/angular-material/angular-material-custom-errorstatematcher
 /*class ShowAllSignalErrorsMatcher extends ErrorStateMatcher {
@@ -49,18 +53,44 @@ export type FieldError = {
 
 @Component({
   selector: 'app-root',
-  imports: [FormField, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [
+    FormField,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    JsonPipe,
+  ],
   providers: [/*{ provide: ErrorStateMatcher, useClass: ShowAllSignalErrorsMatcher }*/],
   templateUrl: './app.html',
 })
-export class App implements OnInit {
+export class App {
   private readonly appService = inject(AppService);
+  // toSignal expose les émissions des observables comme des valeurs réactives utilisables dans le composant.
   private readonly levels = toSignal(this.appService.getLevels());
-  private readonly requireds = toSignal(this.appService.getRequiredFields(), { initialValue: [] });
-  private readonly disableds = toSignal(this.appService.getDisabledFields(), { initialValue: [] });
+  // Ces valeurs initiales évitent un état undefined avant la première émission de ces observables.
+  private readonly requireds = toSignal(this.appService.getRequiredFields(), {
+    initialValue: [] as readonly UserField[],
+  });
+  private readonly disableds = toSignal(this.appService.getDisabledFields(), {
+    initialValue: [] as readonly UserField[],
+  });
   private readonly errors = toSignal(this.appService.getErrors(), { initialValue: [] });
 
+  // Ce signal inscriptible est la source de vérité : Signal Forms synchronise ses champs avec lui.
   private readonly model = signal<UserModel>(USER_MODEL_INIT);
+
+  //protected readonly currentUser = signal<User | null>(null);
+  protected readonly currentUser = toSignal<User>(this.appService.getCurrentUser().pipe(
+    // Évite de réécrire le modèle lorsque deux objets backend successifs ont le même contenu.
+    distinctUntilChanged((previousUser: User, nextUser: User) => {
+      return JSON.stringify(previousUser) === JSON.stringify(nextUser);
+    }),
+    tap((user: User) => {
+      this.model.set(toUserModel(user));
+    })
+  ));
+
 
   protected readonly userForm = form(this.model, (schema) => {
     const addFieldRules = <Field extends UserField>(field: Field): void => {
@@ -70,6 +100,7 @@ export class App implements OnInit {
         PathKind.Child
       >;
 
+      // Les règles sont enregistrées pour chaque champ; when suit les signaux et active chaque règle à la demande.
       required(fieldPath, {
         when: () => this.requireds().includes(field),
         message: 'Ce champ est obligatoire.',
@@ -79,6 +110,7 @@ export class App implements OnInit {
         when: () => this.disableds().includes(field),
       });
 
+      // Le validateur lit le signal d'erreurs; chaque émission met donc à jour les erreurs du champ ciblé.
       validate(fieldPath, () => {
         const fieldErrors = this.errors().filter((error) => error.fields.includes(field));
 
@@ -88,44 +120,25 @@ export class App implements OnInit {
       });
     };
 
-    for (const field of Object.keys(this.model()) as UserField[]) {
+    // Parcourir les clés du modèle garantit qu'un champ pourra devenir requis ou désactivé plus tard.
+    for (const field of USER_FIELDS) {
       addFieldRules(field);
     }
   });
 
-  onSubmit(event: Event): void {
+  blockSubmit(event: Event): void {
     event.preventDefault();
   }
 
-  ngOnInit() {
-    for (const [key, field] of this.userForm) {
-      console.log(key, field().value());
-    }
-
-    of(1)
-      .pipe(delay(4000))
-      .subscribe(() => {
-        this.appService.markAsTouchedAndDirty(this.userForm);
-        this.appService.markAsTouchedAndDirty(this.userForm.name);
-      });
-
-    this.appService
-      .getBackEndObject()
-      .pipe(
-        distinctUntilChanged((previousUser: User, nextUser: User) => {
-          return JSON.stringify(previousUser) === JSON.stringify(nextUser);
-        }),
-      )
-      .subscribe((user) => {
-        this.model.set({
-          name: user.name,
-          email: user.email,
-          level: user.level?.id ?? null,
-        });
-      });
+  protected applyTouchedAndDirtry(): void {
+    this.userForm().markAsTouched();
+    this.userForm.email().markAsTouched()
   }
 
-  protected resetForm() {
+  protected resetFormAndRules(): void {
+    this.appService.clearErrors();
+    this.appService.clearRequireds();
+    this.appService.clearDisabled();
     this.userForm().reset({ ...USER_MODEL_INIT });
   }
 }

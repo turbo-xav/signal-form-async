@@ -21,12 +21,23 @@
       <span class="visually-hidden">Formulaire invalide</span>
     }
   </div>
-  {{ userForm.name().errors().length }}
-  <form (submit)="onSubmit($event)">
+
+  <pre>{{currentUser() | json}}</pre>
+  <p>Nb errors : {{ userForm.name().errors().length }}</p>
+  <p><button mat-flat-button (click)="applyTouchedAndDirtry()">Saloper le form</button></p>
+  <form (submit)="blockSubmit($event)">
     <mat-form-field>
       <mat-label>Nom</mat-label>
       <input matInput [formField]="userForm.name" />
       @for (error of userForm.name().errors(); track error.kind + (error.message ?? '')) {
+        <mat-error>{{ error.message ?? error.kind }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Prénom</mat-label>
+      <input matInput [formField]="userForm.firstname" />
+      @for (error of userForm.firstname().errors(); track error.kind + (error.message ?? '')) {
         <mat-error>{{ error.message ?? error.kind }}</mat-error>
       }
     </mat-form-field>
@@ -52,7 +63,7 @@
       }
     </mat-form-field>
 
-    <button mat-flat-button (click)="resetForm()">Reset</button>
+    <button mat-flat-button (click)="resetFormAndRules()">Reset</button>
     <button mat-raised-button>Valider</button>
   </form>
 </main>
