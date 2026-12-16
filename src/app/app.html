@@ -24,7 +24,7 @@
 
   <pre>{{currentUser() | json}}</pre>
   <p>Nb errors : {{ userForm.name().errors().length }}</p>
-  <p><button mat-flat-button (click)="applyTouchedAndDirtry()">Saloper le form</button></p>
+  <p><button mat-flat-button (click)="applyTouchedAndDirty()">Saloper le form</button></p>
   <form (submit)="blockSubmit($event)">
     <mat-form-field>
       <mat-label>Nom</mat-label>

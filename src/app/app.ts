@@ -3,6 +3,7 @@ import {
   FormField,
   form,
   disabled,
+  type FieldTree,
   PathKind,
   required,
   SchemaPath,
@@ -130,9 +131,18 @@ export class App {
     event.preventDefault();
   }
 
-  protected applyTouchedAndDirtry(): void {
-    this.userForm().markAsTouched();
-    this.userForm.email().markAsTouched()
+  // TValue décrit la valeur du formulaire ou du champ; TKey en décrit la clé (nom ou index).
+  // FieldTree permet ainsi de passer le formulaire entier comme un champ individuel.
+  protected markAsTouchedAndDirty<TValue, TKey extends string | number>(
+    formOrField: FieldTree<TValue, TKey>,
+  ): void {
+    formOrField().markAsTouched();
+    // formOrField().markAsDirty();
+  }
+
+  protected applyTouchedAndDirty(): void {
+    this.markAsTouchedAndDirty(this.userForm);
+    this.markAsTouchedAndDirty(this.userForm.email);
   }
 
   protected resetFormAndRules(): void {
