@@ -58,7 +58,7 @@ export class AppService {
   }
 
   getCurrentUser(): Observable<User> {
-    return interval(2000).pipe(
+    return interval(20000).pipe(
       switchMap(() =>
         of({
           name: 'name',

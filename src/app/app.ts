@@ -34,7 +34,7 @@ const USER_FIELDS = [
   'level',
 ] as const satisfies readonly UserField[];
 
-function toUserModel(user: User): UserModel {
+const toUserModel = (user: User): UserModel => {
   return {
     name: user.name,
     firstname: user.firstname,
@@ -42,6 +42,12 @@ function toUserModel(user: User): UserModel {
     level: user.level ?? null,
   };
 }
+
+
+const sleep = (durationMs: number): Promise<void> => {
+  return new Promise((resolve) => setTimeout(resolve, durationMs));
+}
+
 
 //https://www.concretepage.com/angular-material/angular-material-custom-errorstatematcher
 /*class ShowAllSignalErrorsMatcher extends ErrorStateMatcher {
@@ -144,15 +150,21 @@ export class App {
     // formOrField().markAsDirty();
   }
 
-  protected applyTouchedAndDirty(): void {
-    this.markAsTouchedAndDirty(this.userForm);
+  protected async applyTouchedAndDirty(): Promise<void> {
     this.markAsTouchedAndDirty(this.userForm.email);
+    await sleep(500);
+    this.markAsTouchedAndDirty(this.userForm);
+
   }
 
-  protected resetFormAndRules(): void {
-    this.appService.clearErrors();
+  protected async resetFormAndRules(): Promise<void> {
     this.appService.clearRequireds();
+    await sleep(500);
     this.appService.clearDisabled();
-    this.userForm().reset({ ...USER_MODEL_INIT });
+    await sleep(500);
+    this.appService.clearErrors();
+    await sleep(500);
+
+    //this.userForm().reset({ ...USER_MODEL_INIT });
   }
 }
