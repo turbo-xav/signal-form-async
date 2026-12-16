@@ -15,9 +15,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { distinctUntilChanged, tap } from 'rxjs';
-import { AppService, User, UserField, UserModel } from './app-service';
+import { AppService } from './app-service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { JsonPipe } from '@angular/common';
+import type { User, UserField, UserModel } from './user.models';
 
 const USER_MODEL_INIT: UserModel = {
   name: '',

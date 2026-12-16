@@ -1,30 +1,9 @@
 import { Service } from '@angular/core';
 import { BehaviorSubject, delay, interval, Observable, of, switchMap } from 'rxjs';
-
-export type User = {
-  name: string;
-  firstname: string;
-  email: string;
-  level:{ id: number, name:string}
-};
-
-export type UserModel = {
-  name: string;
-  firstname: string;
-  email: string;
-  level: number | null;
-};
-
-export type UserField = keyof UserModel;
-
-export type FieldError = {
-  message: string;
-  code: 'required' | 'invalid_format';
-  fields: readonly UserField[];
-};
+import type { FieldError, Level, User, UserField } from './user.models';
 
 
-const LEVELS_INIT = [
+const LEVELS_INIT: readonly Level[] = [
   { id: 1, name: 'Débutant' },
   { id: 2, name: 'Intermédiaire' },
   { id: 3, name: 'Avancé' },
